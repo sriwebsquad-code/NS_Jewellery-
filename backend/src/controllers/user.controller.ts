@@ -102,7 +102,14 @@ export const getAllUsers = async (req: Request, res: Response) => {
       }
     });
 
-    const users = usersSnapshot.docs.map(doc => {
+    const users = usersSnapshot.docs
+      .filter(doc => {
+        const data = doc.data();
+        const phone = (data.phone || '').replace('+91', '').trim();
+        // Exclude test/demo accounts so Admin Panel displays only genuine registered customers
+        return phone !== '9876543210' && data.role !== 'DEMO' && data.isDemo !== true && data.email !== 'test@example.com';
+      })
+      .map(doc => {
       const data = doc.data();
       delete data.mpin; // Don't send passwords
       

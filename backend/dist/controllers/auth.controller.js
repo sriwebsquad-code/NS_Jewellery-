@@ -55,22 +55,42 @@ const verifyOTP = async (req, res) => {
         }
         const cleanPhone = phone.replace('+91', '');
         let phoneNumber = `+91${cleanPhone}`;
-        // Demo account bypass
-        if (!(cleanPhone === '9876543210' && otp === '123456')) {
-            const storedData = otpStore.get(cleanPhone);
-            if (!storedData) {
-                return res.status(400).json({ success: false, message: 'Invalid or expired OTP' });
-            }
-            if (new Date() > storedData.expiresAt) {
-                otpStore.delete(cleanPhone);
-                return res.status(400).json({ success: false, message: 'OTP has expired' });
-            }
-            if (storedData.otp !== otp) {
-                return res.status(400).json({ success: false, message: 'Incorrect OTP' });
-            }
-            // OTP verified! Clean it up.
-            otpStore.delete(cleanPhone);
+        // Demo account bypass (for App Store Review / Demo) - purely in-memory, never creates or touches database records
+        if (cleanPhone === '9876543210' && otp === '123456') {
+            const demoUser = {
+                id: 'demo-user-id',
+                customId: 'NSMJTEST',
+                phone: '+919876543210',
+                name: 'Demo Account',
+                role: 'DEMO',
+                isDemo: true,
+                kycStatus: 'VERIFIED',
+                panStatus: 'VERIFIED',
+                hasMpin: true,
+                isNewUser: false
+            };
+            const token = (0, jwt_1.generateToken)({ userId: demoUser.id, role: demoUser.role });
+            return res.status(200).json({
+                success: true,
+                data: {
+                    token,
+                    user: demoUser
+                }
+            });
         }
+        const storedData = otpStore.get(cleanPhone);
+        if (!storedData) {
+            return res.status(400).json({ success: false, message: 'Invalid or expired OTP' });
+        }
+        if (new Date() > storedData.expiresAt) {
+            otpStore.delete(cleanPhone);
+            return res.status(400).json({ success: false, message: 'OTP has expired' });
+        }
+        if (storedData.otp !== otp) {
+            return res.status(400).json({ success: false, message: 'Incorrect OTP' });
+        }
+        // OTP verified! Clean it up.
+        otpStore.delete(cleanPhone);
         // Check if user exists in database
         const usersRef = firebase_1.db.collection('users');
         const snapshot = await usersRef.where('phone', '==', phoneNumber).limit(1).get();
@@ -125,6 +145,9 @@ const createMPIN = async (req, res) => {
         const { mpin } = req.body;
         if (!userId)
             return res.status(401).json({ success: false, message: 'Unauthorized' });
+        if (userId === 'demo-user-id') {
+            return res.status(200).json({ success: true, message: 'MPIN created successfully' });
+        }
         if (!mpin || mpin.length !== 4) {
             return res.status(400).json({ success: false, message: '4-digit MPIN is required' });
         }
@@ -143,6 +166,29 @@ const loginWithMPIN = async (req, res) => {
         const { phone, mpin } = req.body;
         if (!phone || !mpin) {
             return res.status(400).json({ success: false, message: 'Phone and MPIN are required' });
+        }
+        const cleanPhone = phone.replace('+91', '');
+        if (cleanPhone === '9876543210') {
+            const demoUser = {
+                id: 'demo-user-id',
+                customId: 'NSMJTEST',
+                phone: '+919876543210',
+                name: 'Demo Account',
+                role: 'DEMO',
+                isDemo: true,
+                kycStatus: 'VERIFIED',
+                panStatus: 'VERIFIED',
+                hasMpin: true,
+                isNewUser: false
+            };
+            const token = (0, jwt_1.generateToken)({ userId: demoUser.id, role: demoUser.role });
+            return res.status(200).json({
+                success: true,
+                data: {
+                    token,
+                    user: demoUser
+                }
+            });
         }
         const snapshot = await firebase_1.db.collection('users').where('phone', '==', phone).limit(1).get();
         if (snapshot.empty) {

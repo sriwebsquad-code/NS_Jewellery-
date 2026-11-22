@@ -7,7 +7,9 @@ export const getDashboardStats = async (req: Request, res: Response) => {
     const usersSnapshot = await db.collection('users').get();
     let totalUsers = 0;
     usersSnapshot.forEach(doc => {
-      if (doc.data().role !== 'ADMIN') {
+      const data = doc.data();
+      const phone = (data.phone || '').replace('+91', '').trim();
+      if (data.role !== 'ADMIN' && data.role !== 'DEMO' && !data.isDemo && phone !== '9876543210' && data.email !== 'test@example.com') {
         totalUsers++;
       }
     });
