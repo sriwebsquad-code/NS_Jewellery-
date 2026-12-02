@@ -1,0 +1,23 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Deleted account archives contain sensitive historical KYC, financial,
+    // and audit records. Client SDK access is completely blocked; all archive
+    // writes and admin reads occur exclusively via the authenticated backend
+    // using Firebase Admin SDK.
+    match /deleted_accounts/{archiveId} {
+      allow read, write: if false;
+
+      match /{subcollection}/{docId} {
+        allow read, write: if false;
+      }
+    }
+
+    // All other Firestore operations are handled server-side by the Express
+    // backend via Firebase Admin SDK.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

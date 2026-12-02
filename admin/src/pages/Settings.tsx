@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Shield, Key, ArrowRight, MessageCircle, Save, Loader2, Users } from 'lucide-react';
+import { Shield, Key, ArrowRight, MessageCircle, Save, Loader2, Users, Archive } from 'lucide-react';
 import PasswordChangeModal from '../components/PasswordChangeModal';
 import { useNavigate } from 'react-router-dom';
 
@@ -61,7 +61,7 @@ const Settings: React.FC = () => {
   return (
     <div className="p-6 bg-gray-50 min-h-[600px]">
       <div className="max-w-4xl mx-auto space-y-6">
-        
+
         <div>
           <h1 className="text-2xl font-bold font-serif text-secondary mb-2">Admin Settings</h1>
           <p className="text-gray-500">Manage your administrative preferences and security settings.</p>
@@ -73,7 +73,7 @@ const Settings: React.FC = () => {
             <Shield className="text-primary" size={24} />
             <h2 className="text-xl font-bold text-gray-800">Security</h2>
           </div>
-          
+
           <div className="p-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between p-4 border border-gray-100 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors">
               <div className="flex items-start space-x-4 mb-4 sm:mb-0">
@@ -85,7 +85,7 @@ const Settings: React.FC = () => {
                   <p className="text-gray-500 text-sm mt-1">Change the master password used to access the admin portal.</p>
                 </div>
               </div>
-              <button 
+              <button
                 onClick={() => setShowModal(true)}
                 className="bg-secondary text-white px-6 py-2.5 rounded-lg font-medium hover:bg-secondary/90 transition-all shadow-sm hover:shadow-md flex items-center justify-center space-x-2 shrink-0"
               >
@@ -102,18 +102,18 @@ const Settings: React.FC = () => {
             <MessageCircle className="text-primary" size={24} />
             <h2 className="text-xl font-bold text-gray-800">Contact Information</h2>
           </div>
-          
+
           <div className="p-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between p-4 border border-gray-100 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors">
               <div className="flex-1 mr-4">
                 <h3 className="font-semibold text-gray-800 text-lg">WhatsApp Number</h3>
                 <p className="text-gray-500 text-sm mt-1 mb-3">This number will be used when customers click "Proceed to Buy" or "Inquire" in the app.</p>
-                
+
                 <div className="flex flex-col sm:flex-row space-y-3 sm:space-y-0 sm:space-x-3 items-start sm:items-center max-w-lg">
                   <div className="flex-1 w-full relative">
                     <span className="absolute left-3 top-2.5 text-gray-500 font-medium">+91</span>
-                    <input 
-                      type="text" 
+                    <input
+                      type="text"
                       placeholder="Enter 10-digit mobile number"
                       value={whatsappNumber}
                       onChange={(e) => setWhatsappNumber(e.target.value)}
@@ -121,7 +121,7 @@ const Settings: React.FC = () => {
                       disabled={loading}
                     />
                   </div>
-                  <button 
+                  <button
                     onClick={saveSettings}
                     disabled={loading || saving}
                     className="bg-primary text-white px-6 py-2.5 rounded-lg font-medium hover:bg-primary/90 transition-all shadow-sm flex items-center justify-center space-x-2 w-full sm:w-auto disabled:opacity-70"
@@ -146,15 +146,15 @@ const Settings: React.FC = () => {
             <Save className="text-primary" size={24} />
             <h2 className="text-xl font-bold text-gray-800">Local Receipt Storage</h2>
           </div>
-          
+
           <div className="p-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between p-4 border border-gray-100 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors">
               <div className="flex-1 mr-4">
                 <h3 className="font-semibold text-gray-800 text-lg">Auto-Save PDF Bills</h3>
                 <p className="text-gray-500 text-sm mt-1 mb-3">Select a folder on your computer to automatically save a copy of every generated bill. Bills will be organized into subfolders (e.g. digisilver, digigold, gold value scheme).</p>
-                
+
                 <div className="flex flex-col sm:flex-row space-y-3 sm:space-y-0 sm:space-x-3 items-start sm:items-center">
-                  <button 
+                  <button
                     onClick={async () => {
                       try {
                         const { selectBackupDirectory } = await import('../utils/fileSystem');
@@ -187,8 +187,8 @@ const Settings: React.FC = () => {
             <Users className="text-red-500" size={24} />
             <h2 className="text-xl font-bold text-gray-800">Customer Data Management</h2>
           </div>
-          
-          <div className="p-6">
+
+          <div className="p-6 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between p-4 border border-red-100 rounded-xl bg-red-50/30 hover:bg-red-50/60 transition-colors">
               <div className="flex items-start space-x-4 mb-4 sm:mb-0">
                 <div className="p-3 bg-white rounded-lg shadow-sm border border-red-100">
@@ -199,11 +199,30 @@ const Settings: React.FC = () => {
                   <p className="text-gray-500 text-sm mt-1">Access sensitive customer information and permanently delete accounts. Requires admin password verification.</p>
                 </div>
               </div>
-              <button 
+              <button
                 onClick={() => navigate('/admin/settings/customers')}
                 className="bg-red-500 text-white px-6 py-2.5 rounded-lg font-medium hover:bg-red-600 transition-all shadow-sm hover:shadow-md flex items-center justify-center space-x-2 shrink-0"
               >
                 <span>Manage Customers</span>
+                <ArrowRight size={16} />
+              </button>
+            </div>
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between p-4 border border-gray-200 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors">
+              <div className="flex items-start space-x-4 mb-4 sm:mb-0">
+                <div className="p-3 bg-white rounded-lg shadow-sm border border-gray-100">
+                  <Archive className="text-secondary" size={24} />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-gray-800 text-lg">Deleted Accounts</h3>
+                  <p className="text-gray-500 text-sm mt-1">View permanently archived customer profiles, schemes, purchases, redemptions, and transaction histories.</p>
+                </div>
+              </div>
+              <button
+                onClick={() => navigate('/admin/settings/deleted-accounts')}
+                className="bg-secondary text-white px-6 py-2.5 rounded-lg font-medium hover:bg-secondary/90 transition-all shadow-sm hover:shadow-md flex items-center justify-center space-x-2 shrink-0"
+              >
+                <span>Deleted Accounts</span>
                 <ArrowRight size={16} />
               </button>
             </div>

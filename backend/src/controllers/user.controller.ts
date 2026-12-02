@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { db } from '../config/firebase';
+import { archiveAndDeleteCustomerAccount } from '../services/accountArchive.service';
 
 export const getProfile = async (req: Request, res: Response) => {
   try {
@@ -127,5 +128,39 @@ export const getAllUsers = async (req: Request, res: Response) => {
     res.status(200).json({ success: true, data: users });
   } catch (error: any) {
     res.status(500).json({ success: false, message: 'Failed to fetch users', error: error.message });
+  }
+};
+
+export const deleteMyAccount = async (req: Request, res: Response) => {
+  try {
+    const userId = req.user?.userId;
+    const role = req.user?.role;
+
+    if (!userId) {
+      return res.status(401).json({ success: false, message: 'Unauthorized' });
+    }
+
+    if (userId === 'demo-user-id' || role === 'DEMO') {
+      return res.status(403).json({ success: false, message: 'Demo accounts cannot be deleted.' });
+    }
+
+    if (role === 'ADMIN') {
+      return res.status(403).json({ success: false, message: 'Admin accounts cannot be deleted from customer endpoint.' });
+    }
+
+    const result = await archiveAndDeleteCustomerAccount(userId);
+
+    return res.status(200).json({
+      success: true,
+      message: 'Your account has been permanently deleted and archived.',
+      data: result,
+    });
+  } catch (error: any) {
+    const statusCode = error?.statusCode || 500;
+    console.error('Delete My Account Error:', error);
+    return res.status(statusCode).json({
+      success: false,
+      message: error?.message || 'Failed to delete account. Your account was not deleted.',
+    });
   }
 };

@@ -14,6 +14,7 @@ import { useAuthStore } from './store/authStore';
 
 import Settings from './pages/Settings';
 import CustomerDetails from './pages/CustomerDetails';
+import DeletedAccounts from './pages/DeletedAccounts';
 
 // Public Pages
 import Landing from './pages/public/Landing';
@@ -68,6 +69,7 @@ const App: React.FC = () => {
           <Route path="reports" element={<Reports />} />
           <Route path="settings" element={<Settings />} />
           <Route path="settings/customers" element={<CustomerDetails />} />
+          <Route path="settings/deleted-accounts" element={<DeletedAccounts />} />
         </Route>
       </Routes>
     </BrowserRouter>

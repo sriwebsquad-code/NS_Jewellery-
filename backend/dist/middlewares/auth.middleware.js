@@ -2,7 +2,8 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.authorizeAdmin = exports.authenticate = void 0;
 const jwt_1 = require("../utils/jwt");
-const authenticate = (req, res, next) => {
+const firebase_1 = require("../config/firebase");
+const authenticate = async (req, res, next) => {
     const authHeader = req.headers.authorization;
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
         return res.status(401).json({ success: false, message: 'Unauthorized - No token provided' });
@@ -14,6 +15,17 @@ const authenticate = (req, res, next) => {
     const decoded = (0, jwt_1.verifyToken)(token);
     if (!decoded) {
         return res.status(401).json({ success: false, message: 'Unauthorized - Invalid or expired token' });
+    }
+    if (decoded.role === 'CUSTOMER' && decoded.userId && decoded.userId !== 'demo-user-id') {
+        try {
+            const userDoc = await firebase_1.db.collection('users').doc(decoded.userId).get();
+            if (!userDoc.exists) {
+                return res.status(401).json({ success: false, message: 'Unauthorized - Account has been deleted' });
+            }
+        }
+        catch (error) {
+            return res.status(500).json({ success: false, message: 'Failed to verify user session' });
+        }
     }
     req.user = decoded;
     next();

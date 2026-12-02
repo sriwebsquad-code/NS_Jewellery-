@@ -1,17 +1,75 @@
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Switch } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, Switch, Alert, ActivityIndicator, Modal } from 'react-native';
 import { DrawerContentScrollView } from '@react-navigation/drawer';
 import { LinearGradient } from 'expo-linear-gradient';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuthStore } from '../store/authStore';
 import { useThemeStore } from '../store/themeStore';
 import { Colors } from '../constants/Colors';
-import { LogOut, Home, User, BookOpen, FileText, Phone, RotateCcw, Lock, Moon, Sun, ChevronRight } from 'lucide-react-native';
+import { ENV } from '../config/env';
+import { LogOut, Home, User, BookOpen, FileText, Phone, RotateCcw, Lock, Moon, Sun, ChevronRight, Trash2 } from 'lucide-react-native';
 
 const CustomDrawer = (props: any) => {
-  const { user, logout } = useAuthStore();
+  const { user, token, logout } = useAuthStore();
   const { mode, toggleTheme } = useThemeStore();
+  const [isDeleting, setIsDeleting] = useState(false);
   const colors = mode === 'dark' ? Colors.dark : Colors.light;
   const styles = getStyles(colors, mode);
+
+  const performAccountDeletion = async () => {
+    if (isDeleting) return;
+    if (!token) {
+      Alert.alert('Session Expired', 'Please log in again before deleting your account.');
+      return;
+    }
+
+    setIsDeleting(true);
+    try {
+      const response = await fetch(`${ENV.API_URL}/user/account`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const data = await response.json().catch(() => null);
+
+      if (!response.ok || !data?.success) {
+        Alert.alert(
+          'Deletion Failed',
+          data?.message || 'Failed to archive your data. Your account was not deleted. Please try again.'
+        );
+        return;
+      }
+
+      await AsyncStorage.removeItem('auth-storage');
+      logout();
+    } catch (error) {
+      Alert.alert(
+        'Connection Error',
+        'Unable to reach server to archive your account. Your account was not deleted. Please check your connection and try again.'
+      );
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const handleDeleteAccountPress = () => {
+    if (isDeleting) return;
+    Alert.alert(
+      'Delete Account',
+      'Are you sure you want to permanently delete your account? Your account access will be removed, and you will need to register again to use the application.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete My Account',
+          style: 'destructive',
+          onPress: performAccountDeletion,
+        },
+      ]
+    );
+  };
 
   return (
     <View style={styles.container}>
@@ -81,7 +139,28 @@ const CustomDrawer = (props: any) => {
             <ChevronRight color={colors.icon} size={16} />
           </View>
         </TouchableOpacity>
+
+        <TouchableOpacity 
+          style={styles.drawerItem} 
+          onPress={handleDeleteAccountPress}
+          disabled={isDeleting}
+        >
+          <View style={styles.drawerItemContent}>
+            <Trash2 color="#DC2626" size={20} />
+            <Text style={[styles.drawerItemText, { flex: 1, color: '#DC2626' }]}>Delete Account</Text>
+            <ChevronRight color="#DC2626" size={16} />
+          </View>
+        </TouchableOpacity>
       </View>
+
+      <Modal visible={isDeleting} transparent animationType="fade">
+        <View style={styles.loadingOverlay}>
+          <View style={styles.loadingCard}>
+            <ActivityIndicator size="large" color="#D4AF37" />
+            <Text style={styles.loadingText}>Archiving data & deleting account...</Text>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 };
@@ -228,7 +307,29 @@ const getStyles = (colors: any, mode: string) => StyleSheet.create({
     color: colors.text,
     fontWeight: 'bold',
     fontSize: 11,
-  }
+  },
+  loadingOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+  },
+  loadingCard: {
+    backgroundColor: colors.cardBackground,
+    borderRadius: 16,
+    paddingVertical: 24,
+    paddingHorizontal: 28,
+    alignItems: 'center',
+    gap: 12,
+  },
+  loadingText: {
+    color: colors.text,
+    fontSize: 14,
+    fontWeight: '600',
+    marginTop: 8,
+    textAlign: 'center',
+  },
 });
 
 export default CustomDrawer;

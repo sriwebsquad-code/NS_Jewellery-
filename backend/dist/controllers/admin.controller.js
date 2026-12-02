@@ -1,8 +1,9 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.deleteCustomer = exports.verifyAdminPassword = exports.verifyTransaction = exports.getTransactions = exports.getDashboardStats = void 0;
+exports.getDeletedAccountDetails = exports.getDeletedAccounts = exports.deleteCustomer = exports.verifyAdminPassword = exports.verifyTransaction = exports.getTransactions = exports.getDashboardStats = void 0;
 const firebase_1 = require("../config/firebase");
 const sms_service_1 = require("../services/sms.service");
+const accountArchive_service_1 = require("../services/accountArchive.service");
 const getDashboardStats = async (req, res) => {
     try {
         const usersSnapshot = await firebase_1.db.collection('users').get();
@@ -618,4 +619,34 @@ const deleteCustomer = async (req, res) => {
     }
 };
 exports.deleteCustomer = deleteCustomer;
+const getDeletedAccounts = async (req, res) => {
+    try {
+        const search = typeof req.query.search === 'string' ? req.query.search : undefined;
+        const records = await (0, accountArchive_service_1.listDeletedAccountsArchive)(search);
+        return res.status(200).json({ success: true, data: records });
+    }
+    catch (error) {
+        console.error('Get Deleted Accounts Error:', error);
+        return res.status(500).json({ success: false, message: 'Failed to fetch deleted accounts', error: error.message });
+    }
+};
+exports.getDeletedAccounts = getDeletedAccounts;
+const getDeletedAccountDetails = async (req, res) => {
+    try {
+        const archiveId = String(req.params.archiveId || '').trim();
+        if (!archiveId) {
+            return res.status(400).json({ success: false, message: 'Archive ID is required' });
+        }
+        const details = await (0, accountArchive_service_1.getDeletedAccountArchiveDetails)(archiveId);
+        if (!details) {
+            return res.status(404).json({ success: false, message: 'Deleted account archive not found' });
+        }
+        return res.status(200).json({ success: true, data: details });
+    }
+    catch (error) {
+        console.error('Get Deleted Account Details Error:', error);
+        return res.status(500).json({ success: false, message: 'Failed to fetch deleted account details', error: error.message });
+    }
+};
+exports.getDeletedAccountDetails = getDeletedAccountDetails;
 //# sourceMappingURL=admin.controller.js.map

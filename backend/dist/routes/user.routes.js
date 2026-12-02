@@ -8,6 +8,8 @@ router.use(auth_middleware_1.authenticate);
 router.get('/profile', user_controller_1.getProfile);
 router.put('/profile', user_controller_1.updateProfile);
 router.post('/profile', user_controller_1.updateProfile);
+router.delete('/account', user_controller_1.deleteMyAccount);
+router.post('/delete-account', user_controller_1.deleteMyAccount);
 // Admin routes
 router.get('/', auth_middleware_1.authorizeAdmin, user_controller_1.getAllUsers);
 exports.default = router;

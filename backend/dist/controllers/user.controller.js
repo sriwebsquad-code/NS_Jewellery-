@@ -1,7 +1,8 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.getAllUsers = exports.updateProfile = exports.getProfile = void 0;
+exports.deleteMyAccount = exports.getAllUsers = exports.updateProfile = exports.getProfile = void 0;
 const firebase_1 = require("../config/firebase");
+const accountArchive_service_1 = require("../services/accountArchive.service");
 const getProfile = async (req, res) => {
     try {
         const userId = req.user?.userId;
@@ -126,4 +127,34 @@ const getAllUsers = async (req, res) => {
     }
 };
 exports.getAllUsers = getAllUsers;
+const deleteMyAccount = async (req, res) => {
+    try {
+        const userId = req.user?.userId;
+        const role = req.user?.role;
+        if (!userId) {
+            return res.status(401).json({ success: false, message: 'Unauthorized' });
+        }
+        if (userId === 'demo-user-id' || role === 'DEMO') {
+            return res.status(403).json({ success: false, message: 'Demo accounts cannot be deleted.' });
+        }
+        if (role === 'ADMIN') {
+            return res.status(403).json({ success: false, message: 'Admin accounts cannot be deleted from customer endpoint.' });
+        }
+        const result = await (0, accountArchive_service_1.archiveAndDeleteCustomerAccount)(userId);
+        return res.status(200).json({
+            success: true,
+            message: 'Your account has been permanently deleted and archived.',
+            data: result,
+        });
+    }
+    catch (error) {
+        const statusCode = error?.statusCode || 500;
+        console.error('Delete My Account Error:', error);
+        return res.status(statusCode).json({
+            success: false,
+            message: error?.message || 'Failed to delete account. Your account was not deleted.',
+        });
+    }
+};
+exports.deleteMyAccount = deleteMyAccount;
 //# sourceMappingURL=user.controller.js.map

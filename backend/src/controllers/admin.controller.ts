@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { db } from '../config/firebase';
 import { smsService } from '../services/sms.service';
+import { listDeletedAccountsArchive, getDeletedAccountArchiveDetails } from '../services/accountArchive.service';
 
 export const getDashboardStats = async (req: Request, res: Response) => {
   try {
@@ -636,5 +637,35 @@ export const deleteCustomer = async (req: Request, res: Response) => {
   } catch (error: any) {
     console.error('Delete Customer Error:', error);
     res.status(500).json({ success: false, message: 'Failed to delete customer', error: error.message });
+  }
+};
+
+export const getDeletedAccounts = async (req: Request, res: Response) => {
+  try {
+    const search = typeof req.query.search === 'string' ? req.query.search : undefined;
+    const records = await listDeletedAccountsArchive(search);
+    return res.status(200).json({ success: true, data: records });
+  } catch (error: any) {
+    console.error('Get Deleted Accounts Error:', error);
+    return res.status(500).json({ success: false, message: 'Failed to fetch deleted accounts', error: error.message });
+  }
+};
+
+export const getDeletedAccountDetails = async (req: Request, res: Response) => {
+  try {
+    const archiveId = String(req.params.archiveId || '').trim();
+    if (!archiveId) {
+      return res.status(400).json({ success: false, message: 'Archive ID is required' });
+    }
+
+    const details = await getDeletedAccountArchiveDetails(archiveId);
+    if (!details) {
+      return res.status(404).json({ success: false, message: 'Deleted account archive not found' });
+    }
+
+    return res.status(200).json({ success: true, data: details });
+  } catch (error: any) {
+    console.error('Get Deleted Account Details Error:', error);
+    return res.status(500).json({ success: false, message: 'Failed to fetch deleted account details', error: error.message });
   }
 };
