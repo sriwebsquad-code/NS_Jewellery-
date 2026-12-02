@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Image, StatusBar, Dimensions, SafeAreaView, Platform } from 'react-native';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, Image, StatusBar, Dimensions, SafeAreaView, Platform, NativeModules } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuthStore } from '../../store/authStore';
 import { ChevronLeft, Delete } from 'lucide-react-native';
@@ -12,7 +12,11 @@ const { width } = Dimensions.get('window');
 
 const OTPScreen = () => {
   const [otp, setOtp] = useState('');
-  const [timer, setTimer] = useState(600);
+  const [timer, setTimer] = useState(180);
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [smsListenerKey, setSmsListenerKey] = useState(0);
+  const isVerifyingRef = useRef(false);
+  const lastAutoOtpRef = useRef<string | null>(null);
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { phone } = route.params || { phone: '9876543210' };
@@ -27,20 +31,10 @@ const OTPScreen = () => {
     return () => clearInterval(interval);
   }, []);
 
-  const handleResend = async () => {
-    try {
-      await fetch(`${ENV.API_URL}/auth/send-otp`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone })
-      });
-      setTimer(600); // Reset timer to 10 minutes
-    } catch (e) {
-      console.log('Failed to resend OTP', e);
-    }
-  };
-
-  const handleVerify = async (code: string) => {
+  const handleVerify = useCallback(async (code: string) => {
+    if (code.length !== 6 || isVerifyingRef.current) return;
+    isVerifyingRef.current = true;
+    setIsVerifying(true);
     try {
       let payload: any = { phone, otp: code };
       
@@ -57,11 +51,84 @@ const OTPScreen = () => {
       } else {
         alert('Authentication failed on server.');
         setOtp('');
+        lastAutoOtpRef.current = null;
+        isVerifyingRef.current = false;
+        setIsVerifying(false);
       }
     } catch (error: any) {
       alert('Error: ' + (error.message || JSON.stringify(error)));
       console.error(error);
       setOtp('');
+      lastAutoOtpRef.current = null;
+      isVerifyingRef.current = false;
+      setIsVerifying(false);
+    }
+  }, [phone, setUser, setLogin]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'android' || !NativeModules?.ReactNativeSmsUserConsent) {
+      return;
+    }
+
+    let stopSmsHandling: (() => void) | undefined;
+    let isMounted = true;
+
+    try {
+      const smsConsent = require('@eabdullazyanov/react-native-sms-user-consent');
+      stopSmsHandling = smsConsent.startSmsHandling((event?: { sms?: string }) => {
+        if (!isMounted || !event?.sms) return;
+        const match = event.sms.match(/\b\d{6}\b/);
+        const detectedCode = match?.[0] || smsConsent.retrieveVerificationCode(event.sms, 6);
+        if (
+          detectedCode &&
+          detectedCode.length === 6 &&
+          detectedCode !== lastAutoOtpRef.current &&
+          !isVerifyingRef.current
+        ) {
+          lastAutoOtpRef.current = detectedCode;
+          setOtp(detectedCode);
+          handleVerify(detectedCode);
+        }
+      });
+    } catch (e) {
+      console.log('SMS auto-read unavailable:', e);
+    }
+
+    return () => {
+      isMounted = false;
+      if (typeof stopSmsHandling === 'function') {
+        try {
+          stopSmsHandling();
+        } catch (e) {
+          // Ignore cleanup errors if listener was not active
+        }
+      }
+    };
+  }, [smsListenerKey, handleVerify]);
+
+  const handleResend = async () => {
+    try {
+      await fetch(`${ENV.API_URL}/auth/send-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone })
+      });
+      lastAutoOtpRef.current = null;
+      setOtp('');
+      setTimer(180); // Reset timer to 3 minutes
+      setSmsListenerKey((prev) => prev + 1);
+    } catch (e) {
+      console.log('Failed to resend OTP', e);
+    }
+  };
+
+  const handleOtpInputChange = (text: string) => {
+    if (isVerifyingRef.current) return;
+    const digits = text.replace(/\D/g, '').slice(0, 6);
+    setOtp(digits);
+    if (digits.length === 6 && digits.length - otp.length > 1 && digits !== lastAutoOtpRef.current) {
+      lastAutoOtpRef.current = digits;
+      handleVerify(digits);
     }
   };
 
@@ -137,6 +204,20 @@ const OTPScreen = () => {
         {/* OTP Boxes */}
         <View style={styles.otpContainer}>
           {renderOTPBoxes()}
+          <TextInput
+            value={otp}
+            onChangeText={handleOtpInputChange}
+            keyboardType="number-pad"
+            textContentType="oneTimeCode"
+            autoComplete="sms-otp"
+            importantForAutofill="yes"
+            caretHidden={true}
+            selectionColor="transparent"
+            showSoftInputOnFocus={Platform.OS !== 'android'}
+            contextMenuHidden={false}
+            style={styles.hiddenOtpInput}
+            accessibilityLabel="OTP input"
+          />
         </View>
 
         {timer > 0 ? (
@@ -154,7 +235,7 @@ const OTPScreen = () => {
           <TouchableOpacity 
             style={[styles.submitButton, otp.length !== 6 && styles.submitButtonInactive]} 
             onPress={() => handleVerify(otp)}
-            disabled={otp.length !== 6}
+            disabled={otp.length !== 6 || isVerifying}
           >
             {otp.length === 6 ? (
               <LinearGradient
@@ -292,6 +373,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 25,
     gap: 8,
+    position: 'relative',
+  },
+  hiddenOtpInput: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    color: 'transparent',
+    backgroundColor: 'transparent',
+    fontSize: 1,
+    opacity: 0.01,
   },
   otpBox: {
     width: 45,

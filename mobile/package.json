@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "main": "index.ts",
   "dependencies": {
+    "@eabdullazyanov/react-native-sms-user-consent": "^1.3.0",
     "@expo/config-plugins": "^57.0.9",
     "@expo/metro-runtime": "~57.0.16",
     "@expo/vector-icons": "^15.1.1",
